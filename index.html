@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Log de Sondage Géologique &amp; Géotechnique — Multi-CSV to PNG (v2.0)</title>
+  <title>Log de Sondage Géologique &amp; Géotechnique — Multi-CSV to PNG &amp; PDF (v2.1)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -70,7 +71,7 @@
     <div class="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs">
-          v2.0 • Sans TCR
+          v2.1 • PNG &amp; PDF
         </div>
         <div>
           <div class="flex items-center gap-2 text-[11px] text-slate-400 font-semibold uppercase tracking-wider">
@@ -109,6 +110,11 @@
         <button id="btn-export-png" type="button"
           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-md cursor-pointer">
           <span>🖼️ Télécharger PNG Haute-Déf</span>
+        </button>
+
+        <button id="btn-open-pdf-export" type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-500 hover:bg-rose-400 text-white transition shadow-md cursor-pointer">
+          <span>📕 Export PDF Multi-Sondages</span>
         </button>
       </div>
     </div>
@@ -305,6 +311,7 @@
 
   </main>
 
+  <!-- Modale Tableaux & Vérification -->
   <div id="diag-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 no-print">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-5xl w-full max-h-[88vh] flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
@@ -355,6 +362,48 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Export PDF Multi-Sondages -->
+  <div id="pdf-export-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">📕 Exporter plusieurs sondages en PDF</h3>
+          <p class="text-xs text-slate-500">Génère un carnet PDF A4 Paysage (1 page par sondage sélectionné).</p>
+        </div>
+        <button id="btn-close-pdf-modal" type="button" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white text-xs">
+        <input id="pdf-hole-filter" type="text" placeholder="Filtrer la liste (ex: EMI01...)"
+          class="px-3 py-1.5 rounded-lg border border-slate-300 font-mono-num outline-none focus:border-rose-500 w-48" />
+        <div class="flex items-center gap-2">
+          <button id="btn-pdf-select-all" type="button" class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700 cursor-pointer">Tout cocher</button>
+          <button id="btn-pdf-select-none" type="button" class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700 cursor-pointer">Tout décocher</button>
+        </div>
+      </div>
+
+      <div id="pdf-holes-checklist" class="p-4 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-mono-num max-h-80"></div>
+
+      <div id="pdf-progress-box" class="hidden px-5 py-3 bg-slate-900 text-white text-xs space-y-1.5">
+        <div class="flex justify-between">
+          <span id="pdf-progress-text">Génération en cours…</span>
+          <span id="pdf-progress-pct" class="font-mono-num text-amber-400">0%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+          <div id="pdf-progress-bar" class="h-full bg-amber-400 transition-all duration-150" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+        <span id="pdf-selected-count" class="text-xs font-bold text-slate-600">0 sondage sélectionné</span>
+        <button id="btn-run-pdf-export" type="button"
+          class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-extrabold shadow cursor-pointer">
+          ⬇️ Générer le PDF
+        </button>
       </div>
     </div>
   </div>
@@ -1379,7 +1428,6 @@
         if (pStart < maxDepth) {
           svg += `<g clip-path="url(#clip-panel-${p})">`;
 
-          // A) PISTE LITHO : intervalles normaux + petits intervalles rendus proprement sans étiquettes superposées
           const thickLithos = [];
           const thinLithos  = [];
 
@@ -1409,7 +1457,6 @@
             }
           });
 
-          // Petits intervalles (veines VQZ, BQZ, BFS, UG, petits bancs) : bande colorée nette de min 2.6 px sans texte envahissant
           thinLithos.forEach(({ seg, y1, y2, rawH }) => {
             const midY = (y1 + y2) / 2;
             const minVisH = Math.max(2.6, rawH);
@@ -1420,7 +1467,6 @@
             svg += `<rect x="${xLitho}" y="${drawY}" width="${subCols.litho.w}" height="${minVisH}" fill="${fill}" stroke="#0f172a" stroke-width="0.65"/>`;
           });
 
-          // B) PISTE STRAT — 100 % BLANCHE (aucune couleur)
           stratigraphy.forEach(seg => {
             const f = Math.max(pStart, seg.from);
             const t = Math.min(holeEndInPanel, seg.to);
@@ -1437,7 +1483,6 @@
             }
           });
 
-          // C) PISTE CAROTTE Ø — 100 % BLANCHE (aucune couleur)
           diameters.forEach(seg => {
             const f = Math.max(pStart, seg.from);
             const t = Math.min(holeEndInPanel, seg.to);
@@ -1454,7 +1499,6 @@
             }
           });
 
-          // D) PISTE RQD (%) — Plafonné à 100 %, sans aucune zone d'alerte > 100
           runs.forEach(run => {
             const f = Math.max(pStart, run.from);
             const t = Math.min(holeEndInPanel, run.to);
@@ -1491,7 +1535,6 @@
         svg += `<rect class="panel-hit" data-panel="${p}" x="${px}" y="${plotTop}" width="${panelW}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>`;
       }
 
-      // Légende épurée en 2 lignes : Lithologie et RQD (%) uniquement
       const legLabelX = marginL + 8;
       const legItemsX = marginL + 104;
       const itemStepX = 76;
@@ -1749,6 +1792,195 @@
       img.src = url;
     }
 
+    // =========================================================================
+    // EXPORT PDF MULTI-SONDAGES (CARNET A4 PAYSAGE — 1 PAGE PAR SONDAGE)
+    // =========================================================================
+    function renderCurrentSvgToImageData(scale = 2.2) {
+      return new Promise((resolve, reject) => {
+        const svgEl = document.getElementById('multi-panel-svg');
+        if (!svgEl) return reject(new Error('SVG introuvable'));
+
+        const clone = svgEl.cloneNode(true);
+        const hl = clone.querySelector('#svg-hover-line');
+        if (hl) hl.remove();
+        clone.querySelectorAll('.panel-hit').forEach(el => el.remove());
+
+        const w = Number(clone.getAttribute('width')) || 1200;
+        const h = Number(clone.getAttribute('height')) || 1050;
+
+        let svgStr = new XMLSerializer().serializeToString(clone);
+        if (!svgStr.includes('xmlns="http://www.w3.org/2000/svg"')) {
+          svgStr = svgStr.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+        }
+
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(w * scale);
+          canvas.height = Math.round(h * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          resolve({ dataUrl: canvas.toDataURL('image/jpeg', 0.94), w, h });
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Échec de conversion SVG'));
+        };
+        img.src = url;
+      });
+    }
+
+    function initMultiPdfExport() {
+      const modal = document.getElementById('pdf-export-modal');
+      const checklist = document.getElementById('pdf-holes-checklist');
+      const filterInput = document.getElementById('pdf-hole-filter');
+      const countLabel = document.getElementById('pdf-selected-count');
+      const selectedSet = new Set();
+
+      const updateCount = () => {
+        countLabel.textContent = `${selectedSet.size} sondage${selectedSet.size > 1 ? 's' : ''} sélectionné${selectedSet.size > 1 ? 's' : ''}`;
+      };
+
+      const renderChecklist = () => {
+        const q = (filterInput.value || '').trim().toUpperCase();
+        checklist.innerHTML = '';
+        for (const [id, ds] of holesDatabase.entries()) {
+          if (q && !id.toUpperCase().includes(q)) continue;
+          const lbl = document.createElement('label');
+          lbl.className = 'flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer select-none';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = selectedSet.has(id);
+          cb.className = 'w-3.5 h-3.5 rounded text-rose-600';
+          cb.addEventListener('change', () => {
+            if (cb.checked) selectedSet.add(id);
+            else selectedSet.delete(id);
+            updateCount();
+          });
+          lbl.appendChild(cb);
+          const span = document.createElement('span');
+          span.className = 'truncate font-bold text-slate-800';
+          span.textContent = `${id} (${ds.meta.maxDepth.toFixed(0)}m)`;
+          lbl.appendChild(span);
+          checklist.appendChild(lbl);
+        }
+        updateCount();
+      };
+
+      document.getElementById('btn-open-pdf-export').addEventListener('click', () => {
+        selectedSet.clear();
+        if (activeHoleId) selectedSet.add(activeHoleId);
+        filterInput.value = '';
+        renderChecklist();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+
+      document.getElementById('btn-close-pdf-modal').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+      });
+
+      filterInput.addEventListener('input', renderChecklist);
+
+      document.getElementById('btn-pdf-select-all').addEventListener('click', () => {
+        const q = (filterInput.value || '').trim().toUpperCase();
+        for (const id of holesDatabase.keys()) {
+          if (!q || id.toUpperCase().includes(q)) selectedSet.add(id);
+        }
+        renderChecklist();
+      });
+
+      document.getElementById('btn-pdf-select-none').addEventListener('click', () => {
+        selectedSet.clear();
+        renderChecklist();
+      });
+
+      document.getElementById('btn-run-pdf-export').addEventListener('click', async () => {
+        const ids = [...holesDatabase.keys()].filter(id => selectedSet.has(id));
+        if (!ids.length) {
+          showToast('Sélectionnez au moins un sondage.', true);
+          return;
+        }
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('Bibliothèque jsPDF non chargée (vérifiez votre connexion internet).', true);
+          return;
+        }
+
+        const previousHole = activeHoleId;
+        const progBox = document.getElementById('pdf-progress-box');
+        const progTxt = document.getElementById('pdf-progress-text');
+        const progPct = document.getElementById('pdf-progress-pct');
+        const progBar = document.getElementById('pdf-progress-bar');
+        const runBtn  = document.getElementById('btn-run-pdf-export');
+
+        progBox.classList.remove('hidden');
+        runBtn.disabled = true;
+
+        try {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+          const pageW = 297, pageH = 210, margin = 6;
+          const availW = pageW - margin * 2;
+          const availH = pageH - margin * 2;
+
+          for (let i = 0; i < ids.length; i++) {
+            const hId = ids[i];
+            const pct = Math.round(((i + 1) / ids.length) * 100);
+            progTxt.textContent = `Rendu de ${hId} (${i + 1} / ${ids.length})…`;
+            progPct.textContent = `${pct}%`;
+            progBar.style.width = `${pct}%`;
+
+            renderMultiPanelLogSVG(holesDatabase.get(hId));
+            await new Promise(r => requestAnimationFrame(r));
+
+            const { dataUrl, w, h } = await renderCurrentSvgToImageData(2.2);
+
+            if (i > 0) doc.addPage('a4', 'landscape');
+
+            const ratio = Math.min(availW / w, availH / h);
+            const drawW = w * ratio;
+            const drawH = h * ratio;
+            const offsetX = margin + (availW - drawW) / 2;
+            const offsetY = margin + (availH - drawH) / 2;
+
+            doc.addImage(dataUrl, 'JPEG', offsetX, offsetY, drawW, drawH, undefined, 'FAST');
+          }
+
+          const projName = (uiConfig.projectOverride || 'Beauvoir').replace(/[^a-zA-Z0-9_-]/g, '_');
+          const outName = ids.length === 1
+            ? `${ids[0]}_log.pdf`
+            : `Carnet_Logs_${projName}_${ids.length}_sondages.pdf`;
+
+          doc.save(outName);
+          showToast(`PDF généré avec succès (${ids.length} page${ids.length > 1 ? 's' : ''}) !`);
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        } catch (err) {
+          showToast(`Erreur PDF : ${err.message}`, true);
+        } finally {
+          progBox.classList.add('hidden');
+          runBtn.disabled = false;
+          if (previousHole && holesDatabase.has(previousHole)) {
+            selectHole(previousHole);
+          }
+        }
+      });
+    }
+
     function exportActiveHoleCSV() {
       const ds = holesDatabase.get(activeHoleId);
       if (!ds) return;
@@ -1990,6 +2222,9 @@
           diagModal.classList.remove('flex');
         }
       });
+
+      // Initialisation de l'export PDF Multi-Sondages
+      initMultiPdfExport();
     });
   </script>
 </body>
